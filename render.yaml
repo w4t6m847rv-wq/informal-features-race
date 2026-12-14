@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: informal-race
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: node server.js
+    envVars:
+      - key: TEACHER_PIN
+        sync: false

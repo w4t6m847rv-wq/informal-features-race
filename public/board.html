@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaderboard: Informal Features Race</title>
+<style>
+  :root { --ink:#1f2430; --muted:#6b7280; --bg:#f6f4ef; --accent:#2f5bea; --good:#1a8f4c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; padding:20px 32px 8px; }
+  h1 { margin:0; font-size:2.4rem; }
+  .join { font-size:1.4rem; color:var(--muted); }
+  .join b { color:var(--accent); font-size:1.9rem; }
+  .summary { padding:0 32px 10px; font-size:1.2rem; color:var(--muted); }
+  #rows { padding:0 32px 20px; display:grid; gap:8px; }
+  .row { display:grid; grid-template-columns:60px minmax(140px,1.3fr) 2fr 110px 110px; gap:14px; align-items:center; background:#fff; border-radius:12px; padding:10px 16px; font-size:1.35rem; box-shadow:0 1px 4px rgba(0,0,0,.05); transition:transform .3s; }
+  .row.done { background:#e9f7ef; }
+  .rank { font-weight:800; font-size:1.6rem; text-align:center; }
+  .name { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar { height:18px; background:#ebe8e1; border-radius:9px; overflow:hidden; position:relative; }
+  .bar i { display:block; height:100%; background:var(--accent); border-radius:9px; transition:width .5s; }
+  .done .bar i { background:var(--good); }
+  .num { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  .num small { display:block; font-size:.75rem; color:var(--muted); font-weight:500; }
+  .empty { text-align:center; color:var(--muted); font-size:1.5rem; padding:60px; }
+  footer { padding:10px 32px 30px; color:var(--muted); display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  footer input { padding:8px 10px; border-radius:8px; border:1px solid #ccc; width:130px; }
+  footer button { padding:8px 14px; border-radius:8px; border:0; background:#e0ddd5; cursor:pointer; font-weight:600; }
+  .status { margin-left:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Informal Features Race</h1>
+  <div class="join">Join at <b id="url"></b></div>
+</header>
+<div class="summary" id="summary">Waiting for players…</div>
+<div id="rows"><div class="empty">Nobody has started yet.</div></div>
+<footer>
+  <span>New class:</span>
+  <input id="pin" type="password" placeholder="Teacher PIN">
+  <button id="reset">Clear leaderboard</button>
+  <span id="msg"></span>
+  <span class="status" id="status"></span>
+</footer>
+<script>
+const $ = id => document.getElementById(id);
+$("url").textContent = location.host;
+const medal = ["🥇","🥈","🥉"];
+const fmt = s => Math.floor(s/60) + ":" + String(s%60).padStart(2,"0");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function load(){
+  try {
+    const r = await fetch("/api/results", { cache:"no-store" });
+    const { players } = await r.json();
+    $("status").textContent = "Live · updated " + new Date().toLocaleTimeString();
+    const done = players.filter(p => p.done).length;
+    $("summary").textContent = players.length ? `${players.length} playing · ${done} finished` : "Waiting for players…";
+    if (!players.length) { $("rows").innerHTML = '<div class="empty">Nobody has started yet.</div>'; return; }
+    $("rows").innerHTML = players.map((p, i) => `
+      <div class="row ${p.done ? "done" : ""}">
+        <div class="rank">${p.done && i < 3 ? medal[i] : i + 1}</div>
+        <div class="name">${esc(p.name)}</div>
+        <div class="bar"><i style="width:${Math.round(100 * p.found / p.total)}%"></i></div>
+        <div class="num">${p.found}/${p.total}<small>found</small></div>
+        <div class="num">${p.score}<small>${p.done ? "pts · " + fmt(p.secs) : "points"}</small></div>
+      </div>`).join("");
+  } catch (e) {
+    $("status").textContent = "Reconnecting…";
+  }
+}
+load(); setInterval(load, 2000);
+
+$("reset").onclick = async () => {
+  const r = await fetch("/api/reset", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ pin: $("pin").value }) });
+  $("msg").textContent = r.ok ? "Cleared." : "Wrong PIN.";
+  if (r.ok) { $("pin").value = ""; load(); }
+  setTimeout(() => $("msg").textContent = "", 3000);
+};
+</script>
+</body>
+</html>
