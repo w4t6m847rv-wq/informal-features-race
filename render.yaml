@@ -3,7 +3,7 @@ services:
     name: informal-race
     runtime: node
     plan: free
-    buildCommand: "true"
+    buildCommand: npm install
     startCommand: node server.js
     envVars:
       - key: TEACHER_PIN

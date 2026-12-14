@@ -10,7 +10,7 @@ The teacher projects a live leaderboard.
 
 1. Sign in at https://render.com with your GitHub account.
 2. **New +** → **Web Service** → choose this repository.
-3. Settings: Runtime **Node**, Build command `true` (or leave empty), Start command `node server.js`, Instance type **Free**.
+3. Settings: Runtime **Node**, Build command `npm install`, Start command `node server.js`, Instance type **Free**.
 4. Under **Environment**, add `TEACHER_PIN` with a PIN of your choice (used to clear the leaderboard). If you skip it, the PIN is `rwac`.
 5. **Create Web Service**. After a minute or two the app is live at the URL Render shows.
 
